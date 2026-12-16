@@ -4,9 +4,10 @@ import { useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { toTitleCase, LOCATION_DATA, REGIONS, getProvincesByRegion, formatLocation } from '@/lib/utils'
+import { getSafeNextPath } from '@/lib/safe-redirect'
 import { UserRole } from '@/types/database'
 
-export default function RegisterForm() {
+export default function RegisterForm({ next }: { next?: string | null }) {
   const [memberType, setMemberType] = useState<'alumni' | 'teacher'>('alumni')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -103,7 +104,7 @@ export default function RegisterForm() {
         return
       }
 
-      router.push('/directory')
+      router.push(getSafeNextPath(next))
     }
   }
 

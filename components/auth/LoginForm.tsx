@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { getSafeNextPath } from '@/lib/safe-redirect'
 
-export default function LoginForm() {
+export default function LoginForm({ next }: { next?: string | null }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -52,7 +53,7 @@ export default function LoginForm() {
       }
     }
 
-    router.push('/directory')
+    router.push(getSafeNextPath(next))
     router.refresh()
   }
 
