@@ -38,25 +38,19 @@ export async function generateMetadata({
 
   const { data: event } = await supabase
     .from('events')
-    .select('title, description, event_date, event_time, venue, cover_image')
+    .select('title, description, event_date, event_time, venue')
     .eq('id', id)
     .maybeSingle()
 
   if (!event) return { title: 'Event not found' }
 
-  const { data: orgInfo } = await supabase
-    .from('organization_info')
-    .select('logo_url')
-    .limit(1)
-    .maybeSingle()
-
-  const image = event.cover_image || orgInfo?.logo_url || undefined
   const when = `${formatEventDate(event.event_date)}${event.event_time ? ` at ${formatEventTime(event.event_time)}` : ''}`
   const where = event.venue ? ` · ${event.venue}` : ''
   const description = `${when}${where}. ${event.description}`.slice(0, 300)
   const url = `${SITE_URL}/events/${id}`
 
   return {
+    metadataBase: new URL(SITE_URL),
     title: event.title,
     description,
     openGraph: {
@@ -64,13 +58,11 @@ export async function generateMetadata({
       url,
       title: event.title,
       description,
-      images: image ? [{ url: image, alt: event.title }] : undefined,
     },
     twitter: {
       card: 'summary_large_image',
       title: event.title,
       description,
-      images: image ? [image] : undefined,
     },
   }
 }
