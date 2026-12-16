@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import EventForm from '@/components/admin/EventForm'
+import ShareEventLink from '@/components/admin/ShareEventLink'
 
 export default async function AdminEventsPage() {
   const supabase = await createClient()
@@ -33,12 +34,15 @@ export default async function AdminEventsPage() {
                     {new Date(event.event_date).toLocaleDateString()}
                   </p>
                 </div>
-                <Link
-                  href={`/admin/events/${event.id}`}
-                  className="text-blue-700 hover:underline"
-                >
-                  Edit
-                </Link>
+                <div className="flex items-center gap-4">
+                  <ShareEventLink eventId={event.id} title={event.title} />
+                  <Link
+                    href={`/admin/events/${event.id}`}
+                    className="text-blue-700 hover:underline"
+                  >
+                    Edit
+                  </Link>
+                </div>
               </div>
             </div>
           ))}

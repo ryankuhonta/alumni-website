@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import RSVPButton from '@/components/events/RSVPButton'
-import ShareEventButton from '@/components/events/ShareEventButton'
 import { formatEventDate, formatEventTime } from '@/lib/event-format'
 
 const SITE_URL = 'https://www.liceodesanpedroalumni.org'
@@ -110,10 +109,7 @@ export default async function EventDetailPage({
           />
         )}
 
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <h1 className="text-3xl font-bold">{event.title}</h1>
-          <ShareEventButton title={event.title} />
-        </div>
+        <h1 className="text-3xl font-bold mb-4">{event.title}</h1>
 
         <div className="font-semibold mb-4" style={{ color: 'var(--primary-color)' }}>
           {formatEventDate(event.event_date)}

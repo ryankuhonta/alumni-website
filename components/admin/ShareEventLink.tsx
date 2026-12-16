@@ -2,15 +2,20 @@
 
 import { useState } from 'react'
 
-interface ShareEventButtonProps {
+interface ShareEventLinkProps {
+  eventId: string
   title: string
 }
 
-export default function ShareEventButton({ title }: ShareEventButtonProps) {
+/**
+ * Admin-only "Share" action for an event: copies the public event URL (or opens
+ * the native share sheet where one exists).
+ */
+export default function ShareEventLink({ eventId, title }: ShareEventLinkProps) {
   const [copied, setCopied] = useState(false)
 
   const handleShare = async () => {
-    const url = window.location.href
+    const url = `${window.location.origin}/events/${eventId}`
 
     if (typeof navigator.share === 'function') {
       try {
@@ -35,11 +40,9 @@ export default function ShareEventButton({ title }: ShareEventButtonProps) {
     <button
       type="button"
       onClick={handleShare}
-      className="flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-semibold text-gray-700 hover:bg-gray-50 flex-shrink-0"
-      aria-label="Share this event"
+      className="text-blue-700 hover:underline"
     >
-      <span aria-hidden="true">📤</span>
-      {copied ? 'Link copied!' : 'Share'}
+      {copied ? 'Copied!' : 'Share'}
     </button>
   )
 }
