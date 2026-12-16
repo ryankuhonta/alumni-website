@@ -4,29 +4,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import RSVPButton from '@/components/events/RSVPButton'
 import ShareEventButton from '@/components/events/ShareEventButton'
+import { formatEventDate, formatEventTime } from '@/lib/event-format'
 
 const SITE_URL = 'https://www.liceodesanpedroalumni.org'
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-]
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-
-// Dates come from Postgres as `YYYY-MM-DD`. Parsing them as UTC and formatting
-// in the server timezone can shift the day, so parse the parts directly.
-function formatEventDate(dateStr: string): string {
-  const [year, month, day] = dateStr.split('-').map(Number)
-  if (!year || !month || !day) return dateStr
-  const weekday = DAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
-  return `${weekday}, ${MONTHS[month - 1]} ${day}, ${year}`
-}
-
-function formatEventTime(t: string): string {
-  const [h, m] = t.split(':').map(Number)
-  const ampm = h >= 12 ? 'PM' : 'AM'
-  const hr = h % 12 || 12
-  return `${hr}:${String(m).padStart(2, '0')} ${ampm}`
-}
 
 export async function generateMetadata({
   params,
@@ -48,6 +28,8 @@ export async function generateMetadata({
   const where = event.venue ? ` · ${event.venue}` : ''
   const description = `${when}${where}. ${event.description}`.slice(0, 300)
   const url = `${SITE_URL}/events/${id}`
+  // A `.png` path is required by Viber and other picky scrapers.
+  const imageUrl = `${SITE_URL}/api/og/event/${id}.jpg`
 
   return {
     metadataBase: new URL(SITE_URL),
@@ -58,11 +40,16 @@ export async function generateMetadata({
       url,
       title: event.title,
       description,
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: event.title, type: 'image/jpeg' }],
     },
     twitter: {
       card: 'summary_large_image',
       title: event.title,
       description,
+      images: [imageUrl],
+    },
+    other: {
+      'og:image:secure_url': imageUrl,
     },
   }
 }

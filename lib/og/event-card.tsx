@@ -1,46 +1,57 @@
 import { ImageResponse } from 'next/og'
-import { createClient } from '@/lib/supabase/server'
 
-export const alt = 'Event poster'
-export const size = { width: 1200, height: 630 }
-export const contentType = 'image/png'
+export const OG_SIZE = { width: 1200, height: 630 }
 
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-]
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-
-function formatEventDate(dateStr: string): string {
-  const [year, month, day] = dateStr.split('-').map(Number)
-  if (!year || !month || !day) return dateStr
-  const weekday = DAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
-  return `${weekday}, ${MONTHS[month - 1]} ${day}, ${year}`
+export interface EventCardData {
+  title: string
+  when: string
+  where: string
 }
 
-function formatEventTime(t: string): string {
-  const [h, m] = t.split(':').map(Number)
-  const ampm = h >= 12 ? 'PM' : 'AM'
-  const hr = h % 12 || 12
-  return `${hr}:${String(m).padStart(2, '0')} ${ampm}`
+/**
+ * Converts an uploaded cover to a JPEG preview.
+ *
+ * Covers are stored as WebP, which Facebook, Viber and other link scrapers
+ * reject, so every preview must be JPEG or PNG. The whole poster is kept
+ * visible: it is fitted inside a 1200x630 canvas on top of a blurred, darkened
+ * copy of itself, so portrait posters are not cropped.
+ */
+export async function renderPosterCard(url: string): Promise<Buffer | null> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000) })
+    if (!res.ok) return null
+
+    const input = Buffer.from(await res.arrayBuffer())
+    const { default: sharp } = await import('sharp')
+
+    const background = await sharp(input)
+      .resize(OG_SIZE.width, OG_SIZE.height, { fit: 'cover' })
+      .blur(32)
+      .modulate({ brightness: 0.45 })
+      .toBuffer()
+
+    const poster = await sharp(input)
+      .resize({ height: OG_SIZE.height, fit: 'inside', withoutEnlargement: false })
+      .toBuffer()
+
+    const posterMeta = await sharp(poster).metadata()
+    const left = Math.round((OG_SIZE.width - (posterMeta.width ?? 0)) / 2)
+    const top = Math.round((OG_SIZE.height - (posterMeta.height ?? 0)) / 2)
+
+    return await sharp(background)
+      .composite([{ input: poster, left, top }])
+      .jpeg({ quality: 85, mozjpeg: true })
+      .toBuffer()
+  } catch (error) {
+    console.error('Event poster card failed:', error)
+    return null
+  }
 }
 
-export default async function Image({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const supabase = await createClient()
-
-  const { data: event } = await supabase
-    .from('events')
-    .select('title, event_date, event_time, venue')
-    .eq('id', id)
-    .maybeSingle()
-
-  const title = event?.title ?? 'LDSP Alumni Event'
-  const when = event
-    ? `${formatEventDate(event.event_date)}${event.event_time ? ` at ${formatEventTime(event.event_time)}` : ''}`
-    : 'liceodesanpedroalumni.org'
-  const where = event?.venue ?? ''
-
+/**
+ * Fallback card for events without a cover image: a branded 1200x630 PNG.
+ */
+export function renderEventCard({ title, when, where }: EventCardData) {
   return new ImageResponse(
     (
       <div
@@ -100,6 +111,12 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         </div>
       </div>
     ),
-    size
+    {
+      ...OG_SIZE,
+      headers: {
+        'content-type': 'image/png',
+        'cache-control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+      },
+    }
   )
 }
