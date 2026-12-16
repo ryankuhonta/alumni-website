@@ -8,8 +8,10 @@ interface ShareEventLinkProps {
 }
 
 /**
- * Admin-only "Share" action for an event: copies the public event URL (or opens
- * the native share sheet where one exists).
+ * Admin-only "Share" action for an event.
+ *
+ * Always copies the public event URL: admins work on desktop, where the native
+ * share sheet is clunky and the usual next step is pasting into Messenger.
  */
 export default function ShareEventLink({ eventId, title }: ShareEventLinkProps) {
   const [copied, setCopied] = useState(false)
@@ -17,22 +19,12 @@ export default function ShareEventLink({ eventId, title }: ShareEventLinkProps) 
   const handleShare = async () => {
     const url = `${window.location.origin}/events/${eventId}`
 
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title, url })
-        return
-      } catch (error) {
-        // The user dismissed the share sheet; don't fall back to copying.
-        if (error instanceof Error && error.name === 'AbortError') return
-      }
-    }
-
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
+      window.setTimeout(() => setCopied(false), 2500)
     } catch {
-      window.prompt('Copy this link:', url)
+      window.prompt(`Copy the link for "${title}":`, url)
     }
   }
 
@@ -41,6 +33,7 @@ export default function ShareEventLink({ eventId, title }: ShareEventLinkProps) 
       type="button"
       onClick={handleShare}
       className="text-blue-700 hover:underline"
+      aria-label={`Copy the public link for ${title}`}
     >
       {copied ? 'Copied!' : 'Share'}
     </button>
