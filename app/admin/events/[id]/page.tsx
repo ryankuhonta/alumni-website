@@ -43,6 +43,7 @@ export default async function AdminEditEventPage({
           venue: event.venue || '',
           map_url: event.map_url || '',
           cover_image: event.cover_image,
+          audience: event.audience,
         }}
       />
     </div>

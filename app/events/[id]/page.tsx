@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import RSVPButton from '@/components/events/RSVPButton'
 import { formatEventDate, formatEventTime } from '@/lib/event-format'
+import { isOfficer } from '@/lib/officers'
 
 const SITE_URL = 'https://www.liceodesanpedroalumni.org'
 
@@ -75,6 +76,10 @@ export default async function EventDetailPage({
     data: { user },
   } = await supabase.auth.getUser()
 
+  const officersOnly = event.audience !== 'all'
+  const viewerIsOfficer = officersOnly ? await isOfficer(supabase, user?.id) : false
+  const canRsvp = !officersOnly || viewerIsOfficer
+
   let userRSVP = null
   if (user) {
     const { data } = await supabase
@@ -86,10 +91,9 @@ export default async function EventDetailPage({
     userRSVP = data?.status || null
   }
 
-  const { data: rsvpCounts } = await supabase
-    .from('event_rsvps')
-    .select('status')
-    .eq('event_id', id)
+  const { data: rsvpCounts } = canRsvp
+    ? await supabase.from('event_rsvps').select('status').eq('event_id', id)
+    : { data: null }
 
   const goingCount = rsvpCounts?.filter((r) => r.status === 'going').length || 0
   const maybeCount = rsvpCounts?.filter((r) => r.status === 'maybe').length || 0
@@ -109,7 +113,14 @@ export default async function EventDetailPage({
           />
         )}
 
-        <h1 className="text-3xl font-bold mb-4">{event.title}</h1>
+        <div className="flex flex-wrap items-center gap-3 mb-4">
+          <h1 className="text-3xl font-bold">{event.title}</h1>
+          {officersOnly && (
+            <span className="text-xs font-bold uppercase tracking-wide text-orange-800 bg-orange-100 rounded-full px-3 py-1">
+              {event.audience === 'private' ? 'Private' : 'Officers only'}
+            </span>
+          )}
+        </div>
 
         <div className="font-semibold mb-4" style={{ color: 'var(--primary-color)' }}>
           {formatEventDate(event.event_date)}
@@ -141,7 +152,12 @@ export default async function EventDetailPage({
         <div className="bg-gray-50 rounded-lg p-6 mb-8">
           <h2 className="text-xl font-bold mb-4">RSVP</h2>
 
-          {user ? (
+          {!canRsvp ? (
+            <p className="text-sm text-gray-600">
+              This event is for alumni officers. If you think you should be included,
+              please contact an officer of the association.
+            </p>
+          ) : user ? (
             <RSVPButton
               eventId={id}
               currentRSVP={userRSVP}
@@ -170,11 +186,13 @@ export default async function EventDetailPage({
             </div>
           )}
 
-          <div className="mt-4 text-sm text-gray-600">
-            <span className="font-semibold">{goingCount}</span> going
-            <span className="mx-2">·</span>
-            <span className="font-semibold">{maybeCount}</span> maybe
-          </div>
+          {canRsvp && (
+            <div className="mt-4 text-sm text-gray-600">
+              <span className="font-semibold">{goingCount}</span> going
+              <span className="mx-2">·</span>
+              <span className="font-semibold">{maybeCount}</span> maybe
+            </div>
+          )}
         </div>
       </div>
     </div>

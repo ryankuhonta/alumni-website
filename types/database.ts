@@ -1,6 +1,7 @@
 export type UserRole = 'admin' | 'moderator' | 'alumni' | 'teacher'
 export type UserStatus = 'approved' | 'pending' | 'rejected' | 'banned'
 export type RSVPStatus = 'going' | 'maybe' | 'not_going'
+export type EventAudience = 'all' | 'officers' | 'private'
 export type JobType = 'full_time' | 'part_time' | 'contract' | 'freelance' | 'service' | 'product'
 export type JobStatus = 'active' | 'closed' | 'removed'
 
@@ -36,6 +37,7 @@ export interface Event {
   venue?: string
   map_url?: string
   cover_image?: string
+  audience: EventAudience
   created_by: string
   created_at: string
 }

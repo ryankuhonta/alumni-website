@@ -6,6 +6,25 @@ import imageCompression from 'browser-image-compression'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { logActivity } from '@/lib/activity-log'
+import { EventAudience } from '@/types/database'
+
+const AUDIENCE_OPTIONS: Array<{ value: EventAudience; label: string; hint: string }> = [
+  {
+    value: 'all',
+    label: 'All alumni',
+    hint: 'Everyone can see the event and RSVP.',
+  },
+  {
+    value: 'officers',
+    label: 'Officers only (RSVP)',
+    hint: 'Everyone can see it, but only officers can RSVP.',
+  },
+  {
+    value: 'private',
+    label: 'Private (officers only)',
+    hint: 'Only officers can see it and RSVP. Hidden from the Events page.',
+  },
+]
 
 interface EventFormProps {
   initialData?: {
@@ -17,6 +36,7 @@ interface EventFormProps {
     venue: string
     map_url: string
     cover_image?: string | null
+    audience?: EventAudience
   }
   onSave?: () => void
 }
@@ -30,6 +50,7 @@ export default function EventForm({ initialData, onSave }: EventFormProps) {
   const [eventTime, setEventTime] = useState(initialData?.event_time || '')
   const [venue, setVenue] = useState(initialData?.venue || '')
   const [mapUrl, setMapUrl] = useState(initialData?.map_url || '')
+  const [audience, setAudience] = useState<EventAudience>(initialData?.audience || 'all')
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(initialData?.cover_image || null)
   const [compressing, setCompressing] = useState(false)
@@ -113,6 +134,7 @@ export default function EventForm({ initialData, onSave }: EventFormProps) {
       venue: venue || null,
       map_url: mapUrl || null,
       cover_image: coverImage,
+      audience,
       created_by: user!.id,
     }
 
@@ -167,6 +189,7 @@ export default function EventForm({ initialData, onSave }: EventFormProps) {
       setEventTime('')
       setVenue('')
       setMapUrl('')
+      setAudience('all')
       setImageFile(null)
       setImagePreview(null)
       router.refresh()
@@ -265,6 +288,24 @@ export default function EventForm({ initialData, onSave }: EventFormProps) {
           onChange={(e) => setVenue(e.target.value)}
           className={inputClass}
         />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-1">Who can see and RSVP?</label>
+        <select
+          value={audience}
+          onChange={(e) => setAudience(e.target.value as EventAudience)}
+          className={inputClass}
+        >
+          {AUDIENCE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-gray-500 mt-1">
+          {AUDIENCE_OPTIONS.find((option) => option.value === audience)?.hint}
+        </p>
       </div>
 
       <div>

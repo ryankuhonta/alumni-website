@@ -27,6 +27,11 @@ export default function EventCard({ event }: EventCardProps) {
             day: 'numeric',
           })}
         </div>
+        {event.audience !== 'all' && (
+          <span className="inline-block mt-2 text-xs font-bold uppercase tracking-wide text-orange-800 bg-orange-100 rounded-full px-3 py-1">
+            {event.audience === 'private' ? 'Private' : 'Officers only'}
+          </span>
+        )}
         <h3 className="text-xl font-bold mt-2">{event.title}</h3>
         <p className="text-gray-600 mt-2 line-clamp-2">{event.description}</p>
         {event.venue && (

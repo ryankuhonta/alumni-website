@@ -32,6 +32,11 @@ export default async function AdminEventsPage() {
                   <h3 className="font-bold">{event.title}</h3>
                   <p className="text-sm text-gray-500">
                     {new Date(event.event_date).toLocaleDateString()}
+                    {event.audience !== 'all' && (
+                      <span className="ml-2 text-xs font-bold uppercase tracking-wide text-orange-800 bg-orange-100 rounded-full px-2 py-0.5">
+                        {event.audience === 'private' ? 'Private' : 'Officers only'}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
