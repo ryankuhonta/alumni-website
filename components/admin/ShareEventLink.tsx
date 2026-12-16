@@ -10,15 +10,14 @@ interface ShareEventLinkProps {
 /**
  * Admin-only "Share" action for an event.
  *
- * Always copies the public event URL: admins work on desktop, where the native
- * share sheet is clunky and the usual next step is pasting into Messenger.
+ * Phones and tablets get the native share sheet (pick Messenger, Viber, ...);
+ * desktop copies the link, because the Windows share sheet is clunky there and
+ * the usual next step is pasting into a chat.
  */
 export default function ShareEventLink({ eventId, title }: ShareEventLinkProps) {
   const [copied, setCopied] = useState(false)
 
-  const handleShare = async () => {
-    const url = `${window.location.origin}/events/${eventId}`
-
+  const copyLink = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
@@ -26,6 +25,23 @@ export default function ShareEventLink({ eventId, title }: ShareEventLinkProps) 
     } catch {
       window.prompt(`Copy the link for "${title}":`, url)
     }
+  }
+
+  const handleShare = async () => {
+    const url = `${window.location.origin}/events/${eventId}`
+    const isTouch = window.matchMedia('(pointer: coarse)').matches
+
+    if (isTouch && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title, url })
+        return
+      } catch (error) {
+        // Dismissing the share sheet is not a failure; anything else falls back.
+        if (error instanceof Error && error.name === 'AbortError') return
+      }
+    }
+
+    await copyLink(url)
   }
 
   return (
